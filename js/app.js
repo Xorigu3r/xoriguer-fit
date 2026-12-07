@@ -1,7 +1,7 @@
 // XORIGUER FIT · interfície
 'use strict';
 (function () {
-const VERSIO = '1.2.0';
+const VERSIO = '1.2.1';
 const X = window.XFit, RP = window.XRepara, A = window.XAnalisi, GR = window.XGraf;
 const $ = s => document.querySelector(s);
 const L = window.XFIT_IDIOMA.L;
@@ -36,6 +36,12 @@ function el(tag, attrs, ...fills) {
   for (const k in attrs || {}) { if (k === 'class') e.className = attrs[k]; else if (k === 'html') e.innerHTML = attrs[k]; else if (k.startsWith('on')) e[k] = attrs[k]; else if (k === 'style') e.style.cssText = attrs[k]; else e.setAttribute(k, attrs[k]); }
   for (const f of fills) if (f !== null && f !== undefined) e.append(f);
   return e;
+}
+// icona del joc SVG de l'index.html (<symbol id="i-...">)
+function ic(nom, cls) {
+  const NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'), u = document.createElementNS(NS, 'use');
+  s.setAttribute('class', 'ic' + (cls ? ' ' + cls : '')); s.setAttribute('aria-hidden', 'true');
+  u.setAttribute('href', '#i-' + nom); s.append(u); return s;
 }
 const esc = s => String(s).replace(/[<&>"]/g, c => ({ '<': '&lt;', '&': '&amp;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -123,7 +129,7 @@ function pintaFitxers() {
     const [estat, color] = f.punts < 10 ? [T('Molt malmès'), '#e5484d'] : greus ? [T('Reparable'), '#FFA82E'] : tots ? [T('Correcte, amb detalls'), '#f2c94c'] : [T('Correcte'), '#4cc38a'];
     const d = f.t0 !== null ? X.dataJS(f.t0) : null;
     c.append(el('div', { class: 'fitxer', style: '--c:' + color },
-      el('button', { class: 'treu', title: T('Treu'), onclick: () => { E.fitxers.splice(i, 1); E.fitxers.forEach((g, j) => g.L.msgs.forEach(m => { m.fx = j; })); refesTot(); } }, '✕'),
+      el('button', { class: 'treu', title: T('Treu'), onclick: () => { E.fitxers.splice(i, 1); E.fitxers.forEach((g, j) => g.L.msgs.forEach(m => { m.fx = j; })); refesTot(); } }, ic('tanca')),
       el('b', {}, f.nom),
       el('small', {}, f.format + ' · ' + nf(f.mida / 1024, 0) + ' KB · ' + T('{n} punts recuperats', { n: nf(f.punts) })),
       d ? el('small', {}, d.toLocaleString(L, { dateStyle: 'medium', timeStyle: 'short' }) + ' · ' + durada(f.t1 - f.t0)) : null,
@@ -193,7 +199,7 @@ function pintaDiagnosi() {
     llista.push(d);
   }
   if (!llista.length) {
-    c.append(el('div', { class: 'prob ok' }, el('span', { class: 'ic' }, '✅'), el('div', {}, el('b', {}, T('El fitxer és correcte')), el('small', {}, T('Igualment el pots tornar a escriure, retallar o unir-lo amb un altre.')))));
+    c.append(el('div', { class: 'prob ok' }, ic('ok'), el('div', {}, el('b', {}, T('El fitxer és correcte')), el('small', {}, T('Igualment el pots tornar a escriure, retallar o unir-lo amb un altre.')))));
     return;
   }
   for (const d of llista) {
@@ -202,7 +208,7 @@ function pintaDiagnosi() {
     if (d.c === 'definicio' && d.k > 1) t = T('{k} definicions de missatges malmeses', { k: d.k });
     const greu = GREUS.has(d.c);
     const nom = E.fitxers.length > 1 && d.nom ? ' · ' + d.nom : '';
-    c.append(el('div', { class: 'prob' + (greu ? ' greu' : '') }, el('span', { class: 'ic' }, greu ? '⚠️' : 'ℹ️'),
+    c.append(el('div', { class: 'prob' + (greu ? ' greu' : '') }, ic(greu ? 'alerta' : 'info'),
       el('div', {}, el('b', {}, t), el('small', {}, s + nom))));
   }
 }
@@ -270,7 +276,8 @@ function textRegistre(r) {
 function pintaRegistre(ok, mida) {
   const c = $('#registre'); c.hidden = false; c.replaceChildren();
   const punts = E.rep.msgs.filter(m => m.g === X.MSG.record).length;
-  c.append(el('b', {}, ok ? T('✅ Fet. El fitxer nou es llegeix sense cap error.') : T('⚠️ Fet, però el fitxer nou encara dona avisos.')),
+  c.classList.toggle('avisos', !ok);
+  c.append(el('b', { class: 'res' }, ic(ok ? 'ok' : 'alerta'), ok ? T('Fet. El fitxer nou es llegeix sense cap error.') : T('Fet, però el fitxer nou encara dona avisos.')),
     el('div', { class: 'ajuda petit' }, nomSortida('.fit') + ' · ' + nf(mida / 1024) + ' KB · ' + T('{n} punts', { n: nf(punts) })));
   const ul = el('ul');
   for (const r of E.rep.registre) ul.append(el('li', {}, textRegistre(r)));
@@ -409,7 +416,7 @@ function pintaGrafics() {
       const w = new Float64Array(S.n); for (let i = 0; i < S.n; i++) w[i] = E.W.w[Math.min(E.W.w.length - 1, Math.round(S.t[i]))] / 1000;
       series.push({ y: w, color: '#7fd1ff', eix: 1, nom: 'W′bal', fmt: v => nf(v, 1) + ' kJ', fmtEix: v => nf(v) + ' kJ', fixMin: Math.min(0, E.W.min.v / 1000), max: cfg.wp / 1000, gruix: 2 });
       $('#wbal-info').textContent = 'CP ' + nf(cfg.cp) + ' W' + (cfg.estimat.cp ? '*' : '') + ' · W′ ' + nf(cfg.wp / 1000, 1) + ' kJ' + (cfg.estimat.wp ? '*' : '') + ' · ' + (cfg.model === 'integral' ? T('model integral') : T('model diferencial')) + (cfg.estimat.cp || cfg.estimat.wp ? ' · ' + T('* estimat (canvia-ho a «Ajustos»)') : '');
-      if (E.W.min.v < 0) $('#wbal-info').textContent += ' · ⚠️ ' + T('El W′bal baixa de zero: la CP o el W′ són massa baixos.');
+      if (E.W.min.v < 0) $('#wbal-info').textContent += ' · ' + T('El W′bal baixa de zero: la CP o el W′ són massa baixos.');
     } else $('#wbal-info').textContent = T('Posa la CP i el W′ a «Ajustos» per veure el W′bal.');
     const bandesE = E.esforcos.map(e => ({ x0: perT ? e.ini : (S.d[S.u.idx[e.ini]] - (S.d[0] || 0)) / 1000, x1: perT ? e.fi : (S.d[S.u.idx[Math.min(e.fi, S.u.n - 1)]] - (S.d[0] || 0)) / 1000, color: 'rgba(127,209,255,.08)' }));
     grafics.push(GR.serie($('#g-pot'), Object.assign({}, base, { bandes: bandesE, series })));
