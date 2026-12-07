@@ -1,0 +1,58 @@
+{
+  "name": "xoriguer-fit",
+  "version": "1.2.0",
+  "description": "Xoriguer FIT",
+  "author": "Xoriguer",
+  "main": "main.js",
+  "private": true,
+  "build": {
+    "appId": "cat.xoriguer.fit",
+    "productName": "XoriguerFIT",
+    "copyright": "Xoriguer",
+    "directories": {
+      "output": "../../dist/escriptori"
+    },
+    "files": [
+      "main.js",
+      "icona.png",
+      "www/**"
+    ],
+    "fileAssociations": [
+      {
+        "ext": "fit",
+        "name": "Fitxer FIT",
+        "description": "Activitat FIT (Garmin, Wahoo, Karoo...)",
+        "icon": "icona.ico"
+      }
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "icona.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": false,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Xoriguer FIT",
+      "uninstallDisplayName": "Xoriguer FIT",
+      "installerIcon": "icona.ico",
+      "uninstallerIcon": "icona.ico",
+      "installerHeaderIcon": "icona.ico",
+      "language": "1027",
+      "installerLanguages": [
+        "ca_ES"
+      ],
+      "warningsAsErrors": false,
+      "include": "installer.nsh",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "XoriguerFIT-Instalador.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  }
+}

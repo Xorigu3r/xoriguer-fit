@@ -1,7 +1,7 @@
 // XORIGUER FIT · interfície
 'use strict';
 (function () {
-const VERSIO = '1.1.0';
+const VERSIO = '1.2.0';
 const X = window.XFit, RP = window.XRepara, A = window.XAnalisi, GR = window.XGraf;
 const $ = s => document.querySelector(s);
 const L = window.XFIT_IDIOMA.L;
@@ -539,5 +539,9 @@ function pintaPorts() {
 // ------------------------------------------------------------------ sense connexió
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 // obrir un .fit des del sistema (PWA instal·lada)
+// obrir un .fit des de l'app de Windows (Electron: «Obre amb» o arrossegar a la icona)
+window.XFIT_obre = (nom, bytes) => carrega([new File([bytes], nom)]);
+// app d'Android: avís d'actualització en obrir-la (xoriguer-actualitza.js)
+window.XActualitza?.inicia({ app: 'fit', versio: VERSIO });
 if ('launchQueue' in window) window.launchQueue.setConsumer(async p => { if (p.files && p.files.length) carrega(await Promise.all(p.files.map(h => h.getFile()))); });
 })();

@@ -1,9 +1,9 @@
 // Xoriguer FIT · funcionament sense connexió
 // Quan canviïs l'app, puja el número de versió perquè els aparells agafin la nova.
-const VERSION = "xoriguerfit-v2";
+const VERSION = "xoriguerfit-v3";
 const APP = [
   "./", "index.html", "manifest.json", "css/app.css", "marca/marca.css", "marca/Montserrat-ExtraBold.ttf",
-  "js/fit.js", "js/repara.js", "js/analisi.js", "js/formats.js", "js/idioma.js", "js/grafics.js", "js/app.js", "colls/index.json",
+  "js/fit.js", "js/repara.js", "js/analisi.js", "js/formats.js", "js/idioma.js", "js/grafics.js", "js/app.js", "xoriguer-actualitza.js", "colls/index.json",
   "icons/simbol.png", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "icons/apple-touch-icon.png", "icons/favicon-64.png"
 ];
 self.addEventListener("install", e => {

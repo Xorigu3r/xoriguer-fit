@@ -228,7 +228,29 @@ function cercaPorts(S, cfg, colls) {
   const pf = perfil(S, 20); if (!pf) return [];
   const a = pf.alt, n = a.length, pas = pf.pas, ports = [];
   let s = 0, top = 0;
-  const tanca = (s, top) => {
+  const tanca = (s, top, fons) => {
+    if (top - s < 25 || a[top] - a[s] < 30) return;
+    // Dins d'un tram llarg i suau (p. ex. 16 km a l'1,7%) hi pot haver un port de debò: tria el tros amb més
+    // desnivell que faci almenys un 3% de mitjana i torna a mirar el que queda a banda i banda.
+    if ((a[top] - a[s]) / ((top - s) * pas) < 0.03 && (fons || 0) < 4) {
+      const fins = []; let mx = -Infinity;   // finals possibles: rècords d'altura des de s
+      for (let i = s; i <= top; i++) if (a[i] > mx) { mx = a[i]; fins.push(i); }
+      let b = null;
+      for (const e of fins) {
+        let mn = Infinity;
+        for (let i = e - 25; i >= s; i--) {   // inicis: mínims cap enrere (L ≥ 500 m)
+          if (a[i] >= mn) continue; mn = a[i];
+          const g = a[e] - a[i];
+          if (g >= 30 && g / ((e - i) * pas) >= 0.03 && (!b || g > b.g)) b = { i, e, g };
+        }
+      }
+      if (!b) return;
+      let t = s; for (let i = s; i <= b.i; i++) if (a[i] > a[t]) t = i;   // a l'esquerra, el cim és el punt més alt
+      tanca(s, t, (fons || 0) + 1);
+      tanca(b.i, b.e, 9);
+      tanca(b.e, top, (fons || 0) + 1);
+      return;
+    }
     // treu el tros pla del principi
     while (top - s > 10) { const g = (a[s + 10] - a[s]) / (10 * pas); if (g >= 0.02) break; s++; }
     const L = (top - s) * pas, gain = a[top] - a[s];
