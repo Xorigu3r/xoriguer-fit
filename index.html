@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Xoriguer FIT</title>
+<meta name="description" content="Repara fitxers FIT corromputs i analitza la sortida: W′bal, zones, corba de potència i ports. Tot es fa al teu aparell.">
+<meta name="theme-color" content="#1E2A3B">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Xoriguer FIT">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icons/favicon-64.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="marca/marca.css">
+</head>
+<body>
+<header class="cap">
+  <img class="cap-simbol" src="icons/simbol.png" alt="">
+  <div class="cap-rotul">
+    <span class="xm-mot" aria-label="Xoriguer"><svg class="xm-x" viewBox="0 0 242 153" aria-hidden="true"><path fill="currentColor" d="M96.3,19.0 L94.7,18.0 L46.7,18.3 L50.7,25.0 L73.0,53.3 L91.3,78.7 L15.3,140.0 L0.3,151.0 L0.0,152.7 L48.3,152.7 L139.7,79.3 L136.7,73.3Z M146.3,87.0 L146.7,88.7 L130.0,109.3 L129.0,112.3 L122.7,118.7 L147.0,152.3 L195.7,152.7 L195.7,151.3 L173.7,123.3 L147.7,87.7Z"/><path fill="#FF8A00" d="M241.7,0.0 L199.3,0.0 L137.3,51.0 L137.0,52.7 L152.3,74.0Z"/><path fill="#F2650F" d="M146.7,88.3 L144.7,88.7 L109.3,118.0 L103.3,122.0 L85.7,136.7 L72.0,149.7 L76.0,148.7 L91.0,139.7 L123.0,118.0 L128.7,112.3 L129.7,109.3Z"/></svg><i class="xm-resta">ORIGUER</i></span>
+    <span class="xm-sub">FIT</span>
+  </div>
+  <select id="idioma" class="cap-idioma" aria-label="Idioma" title="Idioma"></select>
+</header>
+
+<nav class="pestanyes" id="nav">
+  <button data-v="repara" class="on"><span>🛠️</span>Repara</button>
+  <button data-v="analitza"><span>📈</span>Analitza</button>
+  <button data-v="ports"><span>⛰️</span>Ports</button>
+  <button data-v="ajustos"><span>⚙️</span>Ajustos</button>
+</nav>
+
+<main id="app">
+  <!-- REPARA -->
+  <section class="vista on" id="v-repara">
+    <label class="deixa" id="deixa">
+      <input type="file" id="tria" accept=".fit,.gpx,.tcx,.pwx,.kml,.kmz,.csv,.txt,.hrm,.gz,.zip,application/octet-stream,application/gpx+xml,application/zip,application/gzip,text/csv,text/xml" multiple hidden>
+      <span class="deixa-ic">📂</span>
+      <b>Deixa aquí el fitxer de la sortida</b>
+      <small>.fit · .gpx · .tcx · .pwx · .kml · .csv · .hrm · també dins de .zip o .gz</small>
+      <small>o toca per triar-lo · si la sortida va quedar partida, posa'n uns quants i s'uniran</small>
+    </label>
+    <p class="ajuda petit centre">🔒 Tot es fa en aquest aparell: el fitxer no s'envia enlloc.</p>
+
+    <div id="repara-res" hidden>
+      <h2>Fitxers</h2>
+      <div class="fitxers" id="fitxers"></div>
+
+      <h2>Diagnòstic</h2>
+      <div id="diagnosi" class="diagnosi"></div>
+
+      <h2>Reparació</h2>
+      <div class="opcions-rep">
+        <label class="check"><input type="checkbox" id="o-ordena" checked> <span><b>Ordena els punts i treu els repetits</b><small>Quan el rellotge o el ciclocomputador han escrit punts desordenats o dues vegades.</small></span></label>
+        <label class="check"><input type="checkbox" id="o-hora" checked> <span><b>Corregeix els salts d'hora</b><small>Trossos amb l'hora equivocada (abans del GPS, rellotge que torna enrere o salta dies).</small></span></label>
+        <label class="check"><input type="checkbox" id="o-gps" checked> <span><b>Treu els salts del GPS</b><small>Punts a (0,0) o massa ràpids per ser de veritat (la velocitat màxima es canvia a «Ajustos»).</small></span></label>
+        <label class="check"><input type="checkbox" id="o-valors" checked> <span><b>Treu els valors impossibles</b><small>Pulsacions, potència, cadència o altitud que salten de cop.</small></span></label>
+        <label class="check"><input type="checkbox" id="o-distancia" checked> <span><b>Refà la distància</b><small>Si falta o torna a zero (per exemple, en unir dos fitxers).</small></span></label>
+        <label class="check"><input type="checkbox" id="o-resums"> <span><b>Torna a calcular les voltes i el resum</b><small>Es fa sol si falten o si hi ha canvis; marca-ho per forçar-ho.</small></span></label>
+        <div class="fila retalla">
+          <span>✂️ Retalla</span>
+          <label class="mini">l'inici <input type="number" id="o-ini" min="0" step="1" value="0"> min</label>
+          <label class="mini">el final <input type="number" id="o-fi" min="0" step="1" value="0"> min</label>
+        </div>
+      </div>
+      <div class="botons">
+        <button class="b gran" id="b-repara">🛠️ Repara i baixa el .fit</button>
+        <button class="b sec" id="b-gpx">🗺️ Baixa en .gpx</button>
+        <button class="b sec" id="b-csv">📊 Baixa en .csv</button>
+      </div>
+      <div id="registre" class="registre" hidden></div>
+    </div>
+
+    <div class="info-bloc" id="repara-ajuda">
+      <h2>Què pot arreglar?</h2>
+      <ul class="consells">
+        <li data-t="r1">Fitxers que <b>Strava, Garmin Connect o TrainingPeaks no volen</b> perquè el ciclocomputador es va apagar o penjar a mitja sortida.</li>
+        <li data-t="r2">Capçalera amb la mida malament, <b>CRC</b> que no quadra, trossos de bytes <b>corromputs</b> o el final tallat: es recuperen tots els punts que es poden llegir.</li>
+        <li data-t="r3">Falta el <b>resum</b> (sessió, voltes, activitat): es torna a calcular amb els punts.</li>
+        <li data-t="r4"><b>Sortides partides</b> en dos o més fitxers: s'uneixen en un de sol amb la distància seguida.</li>
+        <li data-t="r6">També obre <b>.gpx, .tcx, .pwx, .kml/.kmz, .csv i Polar .hrm</b>, i els que van dins de <b>.zip o .gz</b> (l'exportació de Strava o de Garmin Connect), encara que estiguin tallats. Els converteix a .fit.</li>
+        <li data-t="r5">Salts del GPS, hores equivocades, pulsacions o potència impossibles.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ANALITZA -->
+  <section class="vista" id="v-analitza">
+    <div class="buit" id="an-buit">Primer obre un fitxer .fit a «Repara».</div>
+    <div id="an" hidden>
+      <div class="titol-sortida"><h2 id="an-titol"></h2><small id="an-data"></small></div>
+      <div class="xifres" id="xifres"></div>
+
+      <div class="barra-graf">
+        <div class="segment" id="eix-x">
+          <button data-x="t" class="on">Temps</button><button data-x="d">Distància</button>
+        </div>
+        <small class="ajuda">Arrossega sobre un gràfic per ampliar-lo · doble clic per tornar-hi</small>
+      </div>
+      <div class="graf-bloc"><div class="graf-tit">Perfil <small>m</small></div><canvas class="graf" id="g-alt"></canvas></div>
+      <div class="graf-bloc" id="b-wbal"><div class="graf-tit">Potència i W′bal <small id="wbal-info"></small></div><canvas class="graf alt" id="g-pot"></canvas></div>
+      <div class="graf-bloc" id="b-fc"><div class="graf-tit">Pulsacions <small>ppm</small></div><canvas class="graf" id="g-fc"></canvas></div>
+      <div class="graf-bloc" id="b-vel"><div class="graf-tit">Velocitat <small>km/h</small></div><canvas class="graf" id="g-vel"></canvas></div>
+      <div class="graf-bloc" id="b-cad"><div class="graf-tit">Cadència <small>rpm</small></div><canvas class="graf baix" id="g-cad"></canvas></div>
+
+      <div class="dues">
+        <div class="targeta" id="t-zpot"><h3>Zones de potència</h3><div id="zpot"></div></div>
+        <div class="targeta" id="t-zfc"><h3>Zones de pulsacions</h3><div id="zfc"></div></div>
+      </div>
+      <div class="dues">
+        <div class="targeta" id="t-corba"><h3>Corba de potència</h3><canvas class="graf" id="g-corba"></canvas><div id="corba-taula" class="corba-taula"></div></div>
+        <div class="targeta" id="t-esforcos"><h3>Esforços que buiden W′</h3><div id="esforcos"></div></div>
+      </div>
+      <div class="targeta" id="t-mapa"><h3>Recorregut</h3><canvas class="mapa" id="g-mapa"></canvas></div>
+    </div>
+  </section>
+
+  <!-- PORTS -->
+  <section class="vista" id="v-ports">
+    <div class="buit" id="po-buit">Primer obre un fitxer .fit a «Repara».</div>
+    <div id="po" hidden>
+      <h2>Ports i pujades</h2>
+      <p class="ajuda" id="po-resum"></p>
+      <div class="graf-bloc"><canvas class="graf alt" id="g-ports"></canvas></div>
+      <div id="ports" class="ports"></div>
+      <p class="ajuda petit">Categoria segons metres × pendent: 4ª des de 8.000, 3ª 16.000, 2ª 32.000, 1ª 64.000 i Especial (HC) 80.000. Els noms surten d'OpenStreetMap (Catalunya, Espanya, Andorra i França).</p>
+    </div>
+  </section>
+
+  <!-- AJUSTOS -->
+  <section class="vista" id="v-ajustos">
+    <h2>Les teves dades</h2>
+    <p class="ajuda">Serveixen per a les zones, el W′bal i els W/kg. Es desen en aquest aparell.</p>
+    <div class="camps">
+      <div class="camp mig"><label for="c-ftp">FTP (W)</label><input type="number" id="c-ftp" min="50" max="600" placeholder="250"></div>
+      <div class="camp mig"><label for="c-pes">Pes (kg)</label><input type="number" id="c-pes" min="30" max="150" step="0.1" placeholder="70"></div>
+      <div class="camp mig"><label for="c-cp">Potència crítica, CP (W)</label><input type="number" id="c-cp" min="50" max="600" placeholder="240"></div>
+      <div class="camp mig"><label for="c-wp">W′ (J)</label><input type="number" id="c-wp" min="2000" max="60000" step="100" placeholder="20000"></div>
+      <div class="camp mig"><label for="c-fcmax">Pulsacions màximes (ppm)</label><input type="number" id="c-fcmax" min="100" max="230" placeholder="185"></div>
+      <div class="camp mig"><label for="c-model">Model de W′bal</label>
+        <select id="c-model"><option value="diferencial">Diferencial (Froncioni-Skiba-Clarke)</option><option value="integral">Integral (Skiba 2012)</option></select></div>
+      <div class="camp mig"><label for="c-vmax">Velocitat màxima creïble (km/h)</label><input type="number" id="c-vmax" min="20" max="300" placeholder="120"></div>
+    </div>
+    <div class="botons">
+      <button class="b sec" id="b-estima">✨ Agafa els valors estimats de la sortida</button>
+    </div>
+    <p class="ajuda petit" id="estimats"></p>
+
+    <h2>Què és el W′bal?</h2>
+    <p class="ajuda" data-t="wbal">El <b>W′</b> («W prima») és l'energia que pots gastar per sobre de la teva <b>potència crítica</b> (CP) abans de rebentar. Cada cop que vas per sobre de la CP la gastes; quan vas per sota, es recupera a poc a poc. El <b>W′bal</b> és el que et queda a cada moment: si arriba a zero, ja no pots aguantar aquell ritme.</p>
+    <p class="ajuda" data-t="cp">Si no saps la CP i el W′, Xoriguer FIT els estima amb les teves millors mitjanes entre 3 i 20 minuts. Surten més bé d'una sortida amb esforços a fons.</p>
+
+    <h2>Quant a</h2>
+    <p class="ajuda petit">Xoriguer FIT · versió <span id="versio"></span> · Funciona sense connexió.</p>
+  </section>
+</main>
+<div class="avis" id="avis" hidden></div>
+
+<script src="js/fit.js"></script>
+<script src="js/repara.js"></script>
+<script src="js/analisi.js"></script>
+<script src="js/formats.js"></script>
+<script src="js/idioma.js"></script>
+<script src="js/grafics.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

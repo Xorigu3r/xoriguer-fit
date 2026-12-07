@@ -1,0 +1,19 @@
+{
+  "name": "Xoriguer FIT",
+  "short_name": "FIT",
+  "description": "Repara fitxers FIT corromputs i analitza la sortida: W′bal, zones, corba de potència i ports.",
+  "lang": "ca",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1E2A3B",
+  "theme_color": "#1E2A3B",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "file_handlers": [
+    { "action": "./", "accept": { "application/vnd.ant.fit": [".fit"], "application/octet-stream": [".fit"] } }
+  ]
+}
