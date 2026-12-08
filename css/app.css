@@ -153,7 +153,19 @@ textarea { resize: vertical; min-height: 64px; }
 .graf-tit small { color: var(--gris); font-weight: 400; margin-left: 6px; text-transform: none; letter-spacing: 0; }
 canvas.graf { width: 100%; height: 150px; display: block; touch-action: pan-y; }
 canvas.graf.alt { height: 210px; } canvas.graf.baix { height: 110px; }
-canvas.mapa { width: 100%; height: 340px; display: block; }
+.mapa-cap { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+.mapa-cap h3 { margin: 0; }
+.segment.petit button { padding: 4px 10px; font-size: .82rem; }
+.mapa-caixa { position: relative; border-radius: 8px; overflow: hidden; border: 1px solid var(--vora); }
+canvas.mapa { width: 100%; height: 440px; display: block; touch-action: none; cursor: grab; }
+@media (max-width: 720px) { canvas.mapa { height: 360px; } }
+.mapa-zoom { position: absolute; top: 10px; right: 10px; display: flex; flex-direction: column; border-radius: 8px; overflow: hidden;
+  box-shadow: 0 2px 8px rgba(20,29,41,.35); border: 1px solid var(--vora); }
+.mapa-zoom button { width: 34px; height: 34px; background: var(--fons2); color: var(--crema); border: 0; font: 700 18px/1 system-ui, sans-serif;
+  display: grid; place-items: center; }
+.mapa-zoom button + button { border-top: 1px solid var(--vora); }
+.mapa-zoom button:hover { background: var(--fons3); }
+.mapa-peu { margin: 8px 0 0; }
 
 .dues { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
 @media (max-width: 860px) { .dues { grid-template-columns: 1fr; } }

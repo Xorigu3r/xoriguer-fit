@@ -230,52 +230,157 @@ function port(cv, p, fmt) {
   for (let d = 0; d <= p.L + 1; d += pas) { ctx.textAlign = d === 0 ? 'left' : 'center'; ctx.fillText(fmt.km(d), px(d), h - 4); }
 }
 
-// recorregut: línia del GPS, ports en taronja i punt del cursor
-function mapa(cv, S, quinsPorts, grup, xs) {
-  const C = { };
+// recorregut sobre un mapa de tessel·les (Web Mercator): línia del GPS, ports pintats pel pendent i punt del cursor.
+// Arrossega per moure'l, roda o pessic per fer zoom, doble clic per tornar a encabir la sortida.
+// Sense connexió (o amb la capa «cap») es dibuixa igual, sense fons.
+const CAPES = {
+  mapa: { url: (z, x, y) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`,
+    max: 19, clar: true, credit: '© OpenStreetMap' },
+  relleu: { url: (z, x, y) => `https://${'abc'[(x + y) % 3]}.tile.opentopomap.org/${z}/${x}/${y}.png`,
+    max: 17, clar: true, credit: '© OpenStreetMap · SRTM · © OpenTopoMap (CC-BY-SA)' },
+  cap: null,
+};
+const TESSELLES = new Map();   // memòria de les imatges, compartida entre sortides
+const merc = (la, lo) => {
+  const s = Math.sin(Math.max(-85, Math.min(85, la)) * Math.PI / 180);
+  return [(lo + 180) / 360, 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)];
+};
+function mapa(cv, S, quinsPorts, grup, xs, opc) {
+  opc = opc || {};
+  const C = { capa: CAPES[opc.capa] !== undefined ? opc.capa : 'mapa' };
+  // punts en Mercator (0..1) i límits de la sortida
+  const M = new Float64Array(S.n * 2);
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (let i = 0; i < S.n; i++) {
+    if (isNaN(S.lat[i])) { M[2 * i] = NaN; continue; }
+    const [x, y] = merc(S.lat[i], S.lon[i]); M[2 * i] = x; M[2 * i + 1] = y;
+    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+  }
+  let vista = null;   // { cx, cy, z } (centre en Mercator i zoom fraccionari); null = encabeix la sortida
+  const encabeix = (w, h) => {
+    const mg = 28, dx = Math.max(x1 - x0, 1e-9), dy = Math.max(y1 - y0, 1e-9);
+    const z = Math.log2(Math.min((w - 2 * mg) / (dx * 256), (h - 2 * mg) / (dy * 256)));
+    return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, z: Math.max(2, Math.min(17, z)) };
+  };
+  let pendent = 0;
+  const torna = () => { if (!pendent) pendent = requestAnimationFrame(() => { pendent = 0; C.dibuixa(); }); };
+  function tessella(z, x, y) {
+    const capa = CAPES[C.capa], n = 2 ** z, xx = ((x % n) + n) % n, clau = C.capa + '/' + z + '/' + xx + '/' + y;
+    let t = TESSELLES.get(clau);
+    if (!t) {
+      t = new Image(); t.decoding = 'async'; t.referrerPolicy = 'strict-origin-when-cross-origin';
+      t.onload = torna; t.onerror = () => { t.dolenta = true; };
+      t.src = capa.url(z, xx, y);
+      TESSELLES.set(clau, t);
+      if (TESSELLES.size > 600) TESSELLES.delete(TESSELLES.keys().next().value);
+    }
+    return t.complete && !t.dolenta && t.naturalWidth ? t : null;
+  }
+
   C.dibuixa = function () {
     const ports = quinsPorts();
-    if (!cv.clientWidth) return;
+    if (!cv.clientWidth || !isFinite(x0)) return;
     const { x: ctx, w, h } = prepara(cv);
-    ctx.clearRect(0, 0, w, h);
-    let la0 = Infinity, la1 = -Infinity, lo0 = Infinity, lo1 = -Infinity;
-    for (let i = 0; i < S.n; i++) { const a = S.lat[i], b = S.lon[i]; if (isNaN(a)) continue; if (a < la0) la0 = a; if (a > la1) la1 = a; if (b < lo0) lo0 = b; if (b > lo1) lo1 = b; }
-    if (!isFinite(la0)) return;
-    const k = Math.cos((la0 + la1) / 2 * Math.PI / 180), mg = 16;
-    const esc = Math.min((w - 2 * mg) / ((lo1 - lo0) * k || 1e-6), (h - 2 * mg) / ((la1 - la0) || 1e-6));
-    const ox = (w - (lo1 - lo0) * k * esc) / 2, oy = (h - (la1 - la0) * esc) / 2;
-    C.p = (la, lo) => [ox + (lo - lo0) * k * esc, h - oy - (la - la0) * esc];
+    const V = vista || encabeix(w, h), capa = CAPES[C.capa];
+    C.V = V;
+    const esc = 256 * 2 ** V.z;
+    C.pm = (mx, my) => [w / 2 + (mx - V.cx) * esc, h / 2 + (my - V.cy) * esc];
+    C.p = (la, lo) => { const [mx, my] = merc(la, lo); return C.pm(mx, my); };
+    // fons
+    ctx.fillStyle = capa ? '#E8E4DC' : COL.fons; ctx.fillRect(0, 0, w, h);
+    if (capa) {
+      const tz = Math.max(0, Math.min(capa.max, Math.round(V.z))), n = 2 ** tz, mida = 256 * 2 ** (V.z - tz);
+      const [ox, oy] = C.pm(0, 0);
+      const ta = Math.floor(-ox / mida), tb = Math.floor((w - ox) / mida), ua = Math.max(0, Math.floor(-oy / mida)), ub = Math.min(n - 1, Math.floor((h - oy) / mida));
+      for (let ty = ua; ty <= ub; ty++) for (let tx = ta; tx <= tb; tx++) {
+        const px = ox + tx * mida, py = oy + ty * mida;
+        let im = tessella(tz, tx, ty);
+        if (im) { ctx.drawImage(im, px, py, mida + 0.5, mida + 0.5); continue; }
+        // mentre arriba, un tros ampliat de la tessel·la de sobre (si ja hi és)
+        if (tz > 0) {
+          const m = n / 2, pare = TESSELLES.get(C.capa + '/' + (tz - 1) + '/' + ((((tx >> 1) % m) + m) % m) + '/' + (ty >> 1));
+          if (pare && pare.complete && !pare.dolenta && pare.naturalWidth) {
+            const q = pare.naturalWidth / 2;
+            ctx.drawImage(pare, (tx & 1) * q, (ty & 1) * q, q, q, px, py, mida + 0.5, mida + 0.5);
+          }
+        }
+      }
+    }
+    // recorregut
     const traç = (i0, i1, color, gruix) => {
       ctx.beginPath(); let obert = false;
-      for (let i = i0; i <= i1; i++) { if (isNaN(S.lat[i])) continue; const [x, y] = C.p(S.lat[i], S.lon[i]); if (!obert) { ctx.moveTo(x, y); obert = true; } else ctx.lineTo(x, y); }
+      for (let i = i0; i <= i1; i++) { if (isNaN(M[2 * i])) continue; const [x, y] = C.pm(M[2 * i], M[2 * i + 1]); if (!obert) { ctx.moveTo(x, y); obert = true; } else ctx.lineTo(x, y); }
       ctx.strokeStyle = color; ctx.lineWidth = gruix; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.stroke();
     };
-    traç(0, S.n - 1, '#141D29', 6); traç(0, S.n - 1, '#8fb3e0', 2.6);
-    for (const p of ports) traç(p.iIni, p.iFi, colorPendent(p.gr + 3), 4);
-    const prim = [...Array(S.n).keys()].find(i => !isNaN(S.lat[i]));
-    let ult = S.n - 1; while (ult > 0 && isNaN(S.lat[ult])) ult--;
-    const punt = (i, c) => { const [x, y] = C.p(S.lat[i], S.lon[i]); ctx.fillStyle = c; ctx.strokeStyle = '#1E2A3B'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fill(); ctx.stroke(); };
-    punt(ult, '#e5484d'); punt(prim, '#4cc38a');
-    ctx.font = '700 11px Segoe UI, system-ui, sans-serif'; ctx.textAlign = 'center';
+    traç(0, S.n - 1, capa ? '#FFFFFF' : '#141D29', 7); traç(0, S.n - 1, capa ? '#2F6FD6' : '#8fb3e0', 3.2);
+    for (const p of ports) { traç(p.iIni, p.iFi, '#1E2A3B', 7.5); traç(p.iIni, p.iFi, colorPendent(p.gr + 3), 4.2); }
+    let prim = 0; while (prim < S.n - 1 && isNaN(M[2 * prim])) prim++;
+    let ult = S.n - 1; while (ult > 0 && isNaN(M[2 * ult])) ult--;
+    const punt = (i, c) => { const [x, y] = C.pm(M[2 * i], M[2 * i + 1]); ctx.fillStyle = c; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fill(); ctx.stroke(); };
+    punt(ult, '#e5484d'); punt(prim, '#2f9e6a');
+    // noms dels ports, amb un filet perquè es llegeixin sobre el mapa
+    ctx.font = '700 12px Segoe UI, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
     ports.forEach((p, k) => {
       if (p.latCim === undefined) return;
-      const [x, y] = C.p(p.latCim, p.lonCim);
-      ctx.fillStyle = COL.crema; ctx.fillText('▲ ' + (p.nom || (k + 1)), x, y - 8);
+      const [x, y] = C.p(p.latCim, p.lonCim), t = '▲ ' + (p.nom || (k + 1));
+      ctx.lineWidth = 4; ctx.strokeStyle = capa ? 'rgba(255,255,255,.92)' : '#1E2A3B'; ctx.strokeText(t, x, y - 10);
+      ctx.fillStyle = capa ? '#1E2A3B' : COL.crema; ctx.fillText(t, x, y - 10);
     });
+    if (capa) {   // crèdits (obligatoris)
+      ctx.font = '10px Segoe UI, system-ui, sans-serif'; const tw = ctx.measureText(capa.credit).width;
+      ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fillRect(w - tw - 10, h - 16, tw + 10, 16);
+      ctx.fillStyle = '#333'; ctx.textAlign = 'right'; ctx.fillText(capa.credit, w - 5, h - 4.5);
+    }
     C.cache = C.cache || document.createElement('canvas');
     C.cache.width = cv.width; C.cache.height = cv.height; C.cache.getContext('2d').drawImage(cv, 0, 0);
+    if (C.ultCursor != null) C.cursor(C.ultCursor);
   };
   C.cursor = function (c) {
-    if (!C.cache || !C.p) return;
+    C.ultCursor = c;
+    if (!C.cache || !C.pm) return;
     const ctx = cv.getContext('2d'), r = DPR();
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.drawImage(C.cache, 0, 0); ctx.setTransform(r, 0, 0, r, 0, 0);
     if (c === null) return;
     const X = xs(); let i = cerca(X, c); if (i >= S.n) i = S.n - 1;
-    while (i > 0 && isNaN(S.lat[i])) i--;
-    if (isNaN(S.lat[i])) return;
-    const [x, y] = C.p(S.lat[i], S.lon[i]);
-    ctx.fillStyle = COL.taronja; ctx.strokeStyle = COL.crema; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fill(); ctx.stroke();
+    while (i > 0 && isNaN(M[2 * i])) i--;
+    if (isNaN(M[2 * i])) return;
+    const [x, y] = C.pm(M[2 * i], M[2 * i + 1]);
+    ctx.fillStyle = COL.taronja; ctx.strokeStyle = '#1E2A3B'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fill(); ctx.stroke();
   };
+  C.posaCapa = c => { C.capa = c; C.dibuixa(); };
+  C.zoom = (f, px, py) => {   // f = factor (2 = el doble); px, py = punt fix a la pantalla (per defecte, el centre)
+    const w = cv.clientWidth, h = cv.clientHeight, V = Object.assign({}, vista || encabeix(w, h));
+    const max = (CAPES[C.capa] || { max: 18 }).max + 1;
+    const z = Math.max(2, Math.min(max, V.z + Math.log2(f))), esc0 = 256 * 2 ** V.z, esc1 = 256 * 2 ** z;
+    if (px === undefined) { px = w / 2; py = h / 2; }
+    const mx = V.cx + (px - w / 2) / esc0, my = V.cy + (py - h / 2) / esc0;
+    vista = { cx: mx - (px - w / 2) / esc1, cy: my - (py - h / 2) / esc1, z };
+    C.dibuixa();
+  };
+  C.encabeix = () => { vista = null; C.dibuixa(); };
+
+  // ratolí i dits: arrossegar = moure, roda = zoom, dos dits = pessic
+  const dits = new Map(); let pessic = null;
+  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); dits.set(e.pointerId, [e.offsetX, e.offsetY]); pessic = null; });
+  cv.addEventListener('pointermove', e => {
+    const ant = dits.get(e.pointerId); if (!ant) return;
+    const ara = [e.offsetX, e.offsetY]; dits.set(e.pointerId, ara);
+    const w = cv.clientWidth, h = cv.clientHeight;
+    if (dits.size === 1) {
+      const V = vista || encabeix(w, h), esc = 256 * 2 ** V.z;
+      vista = { cx: V.cx - (ara[0] - ant[0]) / esc, cy: V.cy - (ara[1] - ant[1]) / esc, z: V.z };
+      cv.style.cursor = 'grabbing'; torna();
+    } else if (dits.size === 2) {
+      const [a, b] = [...dits.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      if (pessic) C.zoom(d / pessic, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+      pessic = d;
+    }
+  });
+  const deixa = e => { dits.delete(e.pointerId); pessic = null; cv.style.cursor = ''; };
+  cv.addEventListener('pointerup', deixa); cv.addEventListener('pointercancel', deixa);
+  cv.addEventListener('wheel', e => { e.preventDefault(); C.zoom(e.deltaY < 0 ? 1.5 : 1 / 1.5, e.offsetX, e.offsetY); }, { passive: false });
+  cv.addEventListener('dblclick', () => C.encabeix());
+
   if (grup) grup.oients.push(C.cursor);
   return C;
 }

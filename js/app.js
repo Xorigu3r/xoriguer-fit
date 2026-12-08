@@ -1,7 +1,7 @@
 // XORIGUER FIT · interfície
 'use strict';
 (function () {
-const VERSIO = '1.2.1';
+const VERSIO = '1.2.2';
 const X = window.XFit, RP = window.XRepara, A = window.XAnalisi, GR = window.XGraf;
 const $ = s => document.querySelector(s);
 const L = window.XFIT_IDIOMA.L;
@@ -352,6 +352,13 @@ async function collsZona(S) {
 }
 
 function xs() { const S = E.S; if (E.eix === 't') return S.t; if (!E.xd) { E.xd = new Float64Array(S.n); const d0 = S.d[0] || 0; for (let i = 0; i < S.n; i++) E.xd[i] = (S.d[i] - d0) / 1000; } return E.xd; }
+// mapa: capa de fons (es recorda) i botons de zoom
+const marcaCapa = () => { const c = E.ajustos.capa || 'mapa'; document.querySelectorAll('#capa button').forEach(b => b.classList.toggle('on', b.dataset.c === c)); };
+marcaCapa();
+document.querySelectorAll('#capa button').forEach(b => b.onclick = () => { E.ajustos.capa = b.dataset.c; desaAjustos(); marcaCapa(); if (grafMapa) grafMapa.posaCapa(b.dataset.c); });
+$('#m-mes').onclick = () => grafMapa && grafMapa.zoom(2);
+$('#m-menys').onclick = () => grafMapa && grafMapa.zoom(0.5);
+$('#m-encabeix').onclick = () => grafMapa && grafMapa.encabeix();
 document.querySelectorAll('#eix-x button').forEach(b => b.onclick = () => {
   E.eix = b.dataset.x; document.querySelectorAll('#eix-x button').forEach(c => c.classList.toggle('on', c === b));
   pintaGrafics();
@@ -427,7 +434,7 @@ function pintaGrafics() {
   grafics.push(GR.serie($('#g-vel'), Object.assign({}, base, { series: [{ y: A.suavitza(v, 3), color: '#4cc38a', fill: 'rgba(76,195,138,.12)', fmt: v => nf(v, 1) + ' km/h', fixMin: 0 }] })));
   $('#b-cad').hidden = !S.te.cad;
   if (S.te.cad) grafics.push(GR.serie($('#g-cad'), Object.assign({}, base, { series: [{ y: S.cad, color: '#c9a3ff', fmt: v => nf(v) + ' rpm', fixMin: 0 }] })));
-  grafMapa = S.te.lat ? GR.mapa($('#g-mapa'), S, () => E.ports, grupA, xs) : null;
+  grafMapa = S.te.lat ? GR.mapa($('#g-mapa'), S, () => E.ports, grupA, xs, { capa: E.ajustos.capa }) : null;
   redibuixa();
 }
 function redibuixa() {
@@ -452,7 +459,7 @@ function pintaZones() {
         el('b', { style: 'color:' + q.c }, q.n),
         el('div', { class: 'nom' }, T(q.k), el('small', {}, rang + ' ' + unitat)),
         el('div', { class: 'barra' }, el('i', { style: 'width:' + (q.t / mx * 100) + '%;background:' + q.c })),
-        el('div', { class: 't' }, durada(q.t)), el('div', { class: 'pc' }, nf(q.t / total * 100) + '%')));
+        el('div', { class: 't' }, durada(q.t, true)), el('div', { class: 'pc' }, nf(q.t / total * 100) + '%')));
     }
   };
   $('#t-zpot').hidden = !E.S.te.pot; $('#t-zfc').hidden = !E.S.te.fc;

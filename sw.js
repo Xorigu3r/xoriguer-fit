@@ -1,6 +1,6 @@
 // Xoriguer FIT · funcionament sense connexió
 // Quan canviïs l'app, puja el número de versió perquè els aparells agafin la nova.
-const VERSION = "xoriguerfit-v4";
+const VERSION = "xoriguerfit-v5";
 const APP = [
   "./", "index.html", "manifest.json", "css/app.css", "marca/marca.css", "marca/Montserrat-ExtraBold.ttf",
   "js/fit.js", "js/repara.js", "js/analisi.js", "js/formats.js", "js/idioma.js", "js/grafics.js", "js/app.js", "xoriguer-actualitza.js", "colls/index.json",
